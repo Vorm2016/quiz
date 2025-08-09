@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Bíblico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Light blue-gray */
+        }
+        .container {
+            max-width: 900px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2rem;
+        }
+        .selection-button {
+            transition: all 0.3s ease;
+        }
+        .selection-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+        }
+        .answer-button {
+            transition: all 0.2s ease;
+        }
+        .answer-button:hover {
+            transform: translateX(5px);
+        }
+        .answer-button.correct {
+            background-color: #d1fae5; /* Green-100 */
+            border-color: #34d399; /* Green-400 */
+        }
+        .answer-button.incorrect {
+            background-color: #fee2e2; /* Red-100 */
+            border-color: #ef4444; /* Red-400 */
+        }
+        .result-icon {
+            font-size: 2rem;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .score-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #10b981; /* Green-500 */
+        }
+        .timer-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #f59e0b; /* Amber-500 */
+        }
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e2e8f0; /* Gray-200 */
+            border-radius: 0.5rem;
+            height: 10px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #10b981; /* Green-500 */
+            width: 0%;
+            border-radius: 0.5rem;
+            transition: width 0.3s ease-in-out;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 bg-gray-100">
+    <div id="app" class="container mx-auto p-4 flex flex-col items-center">
+        <h1 class="text-4xl font-extrabold text-gray-800 mb-8 text-center">📚 Quiz Bíblico 📖</h1>
+
+        <!-- Category Selection Screen -->
+        <div id="category-selection" class="card w-full text-center fade-in">
+            <h2 class="text-2xl font-bold text-gray-700 mb-6">Escolha uma categoria para começar!</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <button class="selection-button bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-6 rounded-xl flex flex-col items-center justify-center text-lg shadow-md" onclick="showDifficultySelection('Antigo Testamento')">
+                    <i class="fas fa-book-bible text-4xl mb-2"></i>
+                    Antigo Testamento
+                </button>
+                <button class="selection-button bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl flex flex-col items-center justify-center text-lg shadow-md" onclick="showDifficultySelection('Novo Testamento')">
+                    <i class="fas fa-cross text-4xl mb-2"></i>
+                    Novo Testamento
+                </button>
+                <button class="selection-button bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 px-6 rounded-xl flex flex-col items-center justify-center text-lg shadow-md" onclick="showDifficultySelection('Genealogia Bíblica')">
+                    <i class="fas fa-sitemap text-4xl mb-2"></i>
+                    Genealogia Bíblica
+                </button>
+            </div>
+        </div>
+
+        <!-- Difficulty Selection Screen -->
+        <div id="difficulty-selection" class="card w-full text-center hidden fade-in">
+            <h2 class="text-2xl font-bold text-gray-700 mb-6" id="difficulty-category-title"></h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <button class="selection-button bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-6 rounded-xl flex flex-col items-center justify-center text-lg shadow-md" onclick="startQuiz('Fácil')">
+                    <i class="fas fa-star text-4xl mb-2"></i>
+                    Fácil
+                </button>
+                <button class="selection-button bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-4 px-6 rounded-xl flex flex-col items-center justify-center text-lg shadow-md" onclick="startQuiz('Médio')">
+                    <i class="fas fa-star-half-alt text-4xl mb-2"></i>
+                    Médio
+                </button>
+                <button class="selection-button bg-red-500 hover:bg-red-600 text-white font-bold py-4 px-6 rounded-xl flex flex-col items-center justify-center text-lg shadow-md" onclick="startQuiz('Difícil')">
+                    <i class="fas fa-star text-4xl mb-2 rotate-180"></i>
+                    Difícil
+                </button>
+            </div>
+            <button id="back-to-categories-from-difficulty-btn" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-xl shadow-md mt-6" onclick="showCategorySelection()">Voltar às Categorias <i class="fas fa-arrow-left ml-2"></i></button>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="card w-full hidden fade-in">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+                <h2 id="quiz-category-difficulty" class="text-xl md:text-2xl font-bold text-gray-700 mb-2 md:mb-0"></h2>
+                <div class="flex items-center space-x-4">
+                    <div class="score-display">Pontos: <span id="score">0</span></div>
+                    <div class="timer-display">Tempo: <span id="timer"></span>s</div>
+                    <div class="score-display text-blue-600">Melhor: <span id="session-best-score">0</span></div>
+                </div>
+            </div>
+            <div class="progress-bar-container">
+                <div id="progress-bar-fill" class="progress-bar-fill"></div>
+            </div>
+            <div id="question-area">
+                <p id="question-text" class="text-xl font-semibold text-gray-800 mb-6"></p>
+                <div id="answers-container" class="grid grid-cols-1 gap-4">
+                    <!-- Respostas serão carregadas aqui -->
+                </div>
+                <p id="feedback-text" class="mt-4 text-center text-lg font-medium"></p>
+            </div>
+            <div class="flex justify-between mt-8">
+                <button id="exit-quiz-btn" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-xl shadow-md" onclick="showCategorySelection()">Sair do Quiz <i class="fas fa-sign-out-alt ml-2"></i></button>
+                <button id="next-question-btn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-6 rounded-xl shadow-md hidden" onclick="nextQuestion()">Próxima Pergunta <i class="fas fa-arrow-right ml-2"></i></button>
+                <button id="restart-quiz-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-xl shadow-md hidden" onclick="restartQuiz()">Reiniciar Quiz <i class="fas fa-redo ml-2"></i></button>
+            </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loading-spinner" class="hidden flex justify-center items-center py-10">
+            <div class="loader"></div>
+            <p class="ml-4 text-gray-600 text-lg">Carregando perguntas...</p>
+        </div>
+    </div>
+
+    <script>
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedCategory = '';
+        let selectedDifficulty = '';
+        let quizState = 'category-selection'; // 'category-selection', 'difficulty-selection', 'quiz-active', 'quiz-finished'
+        let timerInterval;
+        let timeLeft;
+        let timePerQuestion = {
+            "Fácil": 15,
+            "Médio": 10,
+            "Difícil": 7
+        };
+        let sessionBestScores = {}; // Stores best score for current session for each difficulty/category combo
+
+        const quizData = {
+            "Antigo Testamento": {
+                "Fácil": [
+                    { question: "Quem foi o primeiro homem criado por Deus?", options: ["A) Noé", "B) Adão", "C) Abraão"], correctAnswer: "B) Adão", reference: "Gênesis 2:7" },
+                    { question: "Quem construiu a arca para escapar do dilúvio?", options: ["A) Noé", "B) Moisés", "C) Elias"], correctAnswer: "A) Noé", reference: "Gênesis 6:13-14" },
+                    { question: "Qual foi a primeira mulher criada por Deus?", options: ["A) Sara", "B) Eva", "C) Rebeca"], correctAnswer: "B) Eva", reference: "Gênesis 2:22" },
+                    { question: "Quem foi vendido como escravo pelos próprios irmãos?", options: ["A) José", "B) Moisés", "C) Davi"], correctAnswer: "A) José", reference: "Gênesis 37:28" },
+                    { question: "Quem liderou o povo de Israel na saída do Egito?", options: ["A) Moisés", "B) Josué", "C) Arão"], correctAnswer: "A) Moisés", reference: "Êxodo 3:10" },
+                    { question: "Qual profeta foi engolido por um grande peixe?", options: ["A) Jonas", "B) Elias", "C) Isaías"], correctAnswer: "A) Jonas", reference: "Jonas 1:17" },
+                    { question: "Quem recebeu as Tábuas da Lei no Monte Sinai?", options: ["A) Moisés", "B) Davi", "C) Salomão"], correctAnswer: "A) Moisés", reference: "Êxodo 31:18" },
+                    { question: "Qual era o nome da mãe de Samuel?", options: ["A) Ana", "B) Maria", "C) Rute"], correctAnswer: "A) Ana", reference: "1 Samuel 1:20" },
+                    { question: "Quem matou o gigante Golias?", options: ["A) Saul", "B) Davi", "C) Absalão"], correctAnswer: "B) Davi", reference: "1 Samuel 17:49-50" },
+                    { question: "Quem interpretou o sonho do Faraó no Egito?", options: ["A) José", "B) Daniel", "C) Moisés"], correctAnswer: "A) José", reference: "Gênesis 41:15-16" },
+                    { question: "Qual foi a primeira praga do Egito?", options: ["A) Rãs", "B) Água transformada em sangue", "C) Trevas"], correctAnswer: "B) Água transformada em sangue", reference: "Êxodo 7:20" },
+                    { question: "Quem foi lançado na cova dos leões?", options: ["A) Daniel", "B) Elias", "C) Jeremias"], correctAnswer: "A) Daniel", reference: "Daniel 6:16" },
+                    { question: "Quem foi o homem mais forte da Bíblia?", options: ["A) Golias", "B) Sansão", "C) Esaú"], correctAnswer: "B) Sansão", reference: "Juízes 16:17" },
+                    { question: "Quem foi a esposa de Abraão?", options: ["A) Sara", "B) Rebeca", "C) Raquel"], correctAnswer: "A) Sara", reference: "Gênesis 17:15" },
+                    { question: "Quem foi levado ao céu num redemoinho?", options: ["A) Elias", "B) Eliseu", "C) Enoque"], correctAnswer: "A) Elias", reference: "2 Reis 2:11" },
+                    { question: "Quem sucedeu Moisés na liderança de Israel?", options: ["A) Arão", "B) Josué", "C) Calebe"], correctAnswer: "B) Josué", reference: "Josué 1:1-2" },
+                    { question: "Quem pediu sabedoria a Deus em vez de riquezas?", options: ["A) Salomão", "B) Davi", "C) Esdras"], correctAnswer: "A) Salomão", reference: "1 Reis 3:9-12" },
+                    { question: "Quem foi o profeta que desafiou os profetas de Baal no Monte Carmelo?", options: ["A) Elias", "B) Eliseu", "C) Jeremias"], correctAnswer: "A) Elias", reference: "1 Reis 18:20-21" },
+                    { question: "Quem foi o primeiro rei de Israel?", options: ["A) Saul", "B) Davi", "C) Salomão"], correctAnswer: "A) Saul", reference: "1 Samuel 10:1" },
+                    { question: "Quem escreveu a maioria dos Salmos?", options: ["A) Davi", "B) Asafe", "C) Moisés"], correctAnswer: "A) Davi", reference: "Salmos 72:20" },
+                    { question: "Qual era o nome do irmão de Moisés?", options: ["A) Arão", "B) Josué", "C) Elias"], correctAnswer: "A) Arão", reference: "Êxodo 4:14" },
+                    { question: "Quem foi o homem que Deus chamou de “amigo”?", options: ["A) Abraão", "B) Moisés", "C) Davi"], correctAnswer: "A) Abraão", reference: "Isaías 41:8" },
+                    { question: "Qual foi o alimento que Deus enviou do céu para os israelitas no deserto?", options: ["A) Codornizes", "B) Maná", "C) Pães de cevada"], correctAnswer: "B) Maná", reference: "Êxodo 16:15" },
+                    { question: "Quem foi chamado por Deus ainda criança para ser profeta?", options: ["A) Samuel", "B) Isaías", "C) Jeremias"], correctAnswer: "A) Samuel", reference: "1 Samuel 3:4-10" },
+                    { question: "Quem era o pai de Davi?", options: ["A) Jessé", "B) Boaz", "C) Eliabe"], correctAnswer: "A) Jessé", reference: "1 Samuel 16:1" },
+                    { question: "Quem foi o sacerdote que ungiu os primeiros reis de Israel?", options: ["A) Samuel", "B) Eli", "C) Natã"], correctAnswer: "A) Samuel", reference: "1 Samuel 10:1; 1 Samuel 16:13" },
+                    { question: "Qual era o nome da cidade de Davi?", options: ["A) Jerusalém", "B) Belém", "C) Hebrom"], correctAnswer: "B) Belém", reference: "1 Samuel 16:1" },
+                    { question: "Quem foi o rei que construiu o templo em Jerusalém?", options: ["A) Davi", "B) Salomão", "C) Ezequias"], correctAnswer: "B) Salomão", reference: "1 Reis 6:1" },
+                    { question: "Quem foi o profeta que foi engolido por um grande peixe?", options: ["A) Jonas", "B) Elias", "C) Jeremias"], correctAnswer: "A) Jonas", reference: "Jonas 1:17" },
+                    { question: "Quem foi o homem que, por sua fé, foi justificado por Deus?", options: ["A) Moisés", "B) Abraão", "C) Davi"], correctAnswer: "B) Abraão", reference: "Gênesis 15:6" }
+                ],
+                "Médio": [
+                    { question: "Qual era o nome do rei que lançou Sadraque, Mesaque e Abede-Nego na fornalha ardente?", options: ["A) Nabucodonosor", "B) Ciro", "C) Dario"], correctAnswer: "A) Nabucodonosor", reference: "Daniel 3:19-20" },
+                    { question: "Quem sucedeu Davi como rei?", options: ["A) Roboão", "B) Salomão", "C) Absalão"], correctAnswer: "B) Salomão", reference: "1 Reis 2:12" },
+                    { question: "Quem reconstruiu os muros de Jerusalém?", options: ["A) Neemias", "B) Esdras", "C) Zorobabel"], correctAnswer: "A) Neemias", reference: "Neemias 2:17" },
+                    { question: "Qual profeta teve uma visão de um vale de ossos secos?", options: ["A) Jeremias", "B) Ezequiel", "C) Isaías"], correctAnswer: "B) Ezequiel", reference: "Ezequiel 37:1-2" },
+                    { question: "Quem foi lançado na fornalha ardente e saiu ileso?", options: ["A) Sadraque, Mesaque e Abede-Nego", "B) Daniel e seus amigos", "C) Elias e Eliseu"], correctAnswer: "A) Sadraque, Mesaque e Abede-Nego", reference: "Daniel 3:24-25" },
+                    { question: "Quem foi a mulher moabita que se tornou parte da genealogia de Jesus?", options: ["A) Rute", "B) Raabe", "C) Bate-Seba"], correctAnswer: "A) Rute", reference: "Rute 1:4; Mateus 1:5" },
+                    { question: "Quem foi o profeta que ungiu Davi como rei?", options: ["A) Elias", "B) Samuel", "C) Natã"], correctAnswer: "B) Samuel", reference: "1 Samuel 16:13" },
+                    { question: "Quem liderou a conquista de Jericó?", options: ["A) Moisés", "B) Josué", "C) Calebe"], correctAnswer: "B) Josué", reference: "Josué 6:2-5" },
+                    { question: "Quem matou seu irmão por inveja?", options: ["A) Esaú", "B) Caim", "C) Ismael"], correctAnswer: "B) Caim", reference: "Gênesis 4:8" },
+                    { question: "Quem foi o pai de todos os que tocam harpa e flauta?", options: ["A) Jubal", "B) Tubalcaim", "C) Lameque"], correctAnswer: "A) Jubal", reference: "Gênesis 4:21" },
+                    { question: "Quem foi a esposa de Isaque?", options: ["A) Raquel", "B) Rebeca", "C) Lia"], correctAnswer: "B) Rebeca", reference: "Gênesis 24:67" },
+                    { question: "Quem foi o filho mais velho de Jacó?", options: ["A) Rúben", "B) Judá", "C) Simeão"], correctAnswer: "A) Rúben", reference: "Gênesis 29:32" },
+                    { question: "Qual profeta viu serafins no templo clamando “Santo, Santo, Santo”?", options: ["A) Isaías", "B) Jeremias", "C) Ezequiel"], correctAnswer: "A) Isaías", reference: "Isaías 6:1-3" },
+                    { question: "Quem foi o último juiz de Israel?", options: ["A) Samuel", "B) Sansão", "C) Gideão"], correctAnswer: "A) Samuel", reference: "1 Samuel 7:15" },
+                    { question: "Quem foi o irmão gêmeo de Jacó?", options: ["A) Esaú", "B) Rúben", "C) Ismael"], correctAnswer: "A) Esaú", reference: "Gênesis 25:24-26" },
+                    { question: "Quem foi o pai de todos os que manejam instrumentos de bronze e ferro?", options: ["A) Tubalcaim", "B) Lameque", "C) Jabal"], correctAnswer: "A) Tubalcaim", reference: "Gênesis 4:22" },
+                    { question: "Qual foi o sinal que Deus deu a Noé para confirmar Sua aliança?", options: ["A) A pomba com um ramo de oliveira", "B) O arco-íris", "C) A arca de madeira"], correctAnswer: "B) O arco-íris", reference: "Gênesis 9:12-13" },
+                    { question: "Quem foi o sacerdote que cuidou do jovem Samuel no templo?", options: ["A) Eli", "B) Natã", "C) Arão"], correctAnswer: "A) Eli", reference: "1 Samuel 1:24-25" },
+                    { question: "Qual rei teve um sonho de uma estátua com cabeça de ouro?", options: ["A) Nabucodonosor", "B) Dario", "C) Belsazar"], correctAnswer: "A) Nabucodonosor", reference: "Daniel 2:31-32" },
+                    { question: "Quem foi o profeta que disse “Eis-me aqui, envia-me a mim”?", options: ["A) Isaías", "B) Jeremias", "C) Ezequiel"], correctAnswer: "A) Isaías", reference: "Isaías 6:8" },
+                    { question: "Quem foi a mãe de Ismael?", options: ["A) Sara", "B) Hagar", "C) Rebeca"], correctAnswer: "B) Hagar", reference: "Gênesis 16:15" },
+                    { question: "Quem foi o rei que escreveu grande parte do livro de Provérbios?", options: ["A) Salomão", "B) Davi", "C) Ezequias"], correctAnswer: "A) Salomão", reference: "Provérbios 1:1" },
+                    { question: "Quem teve a visão da escada que alcançava o céu?", options: ["A) Jacó", "B) José", "C) Moisés"], correctAnswer: "A) Jacó", reference: "Gênesis 28:12" },
+                    { question: "Quem foi o primeiro homicida da história?", options: ["A) Caim", "B) Lameque", "C) Esaú"], correctAnswer: "A) Caim", reference: "Gênesis 4:8" },
+                    { question: "Quem foi o rei que restaurou o templo após encontrar o Livro da Lei?", options: ["A) Josias", "B) Ezequias", "C) Asa"], correctAnswer: "A) Josias", reference: "2 Reis 22:8-10" },
+                    { question: "Quem foi o homem que nunca morreu, pois Deus o tomou para si?", options: ["A) Enoque", "B) Elias", "C) Moisés"], correctAnswer: "A) Enoque", reference: "Gênesis 5:24" },
+                    { question: "Quem foi o líder que pediu ao sol para parar?", options: ["A) Josué", "B) Moisés", "C) Gideão"], correctAnswer: "A) Josué", reference: "Josué 10:12-13" },
+                    { question: "Quem foi o juiz que derrotou os midianitas com apenas 300 homens?", options: ["A) Gideão", "B) Sansão", "C) Jefté"], correctAnswer: "A) Gideão", reference: "Juízes 7:7" },
+                    { question: "Qual profeta disse que o Messias nasceria em Belém?", options: ["A) Miqueias", "B) Isaías", "C) Zacarias"], correctAnswer: "A) Miqueias", reference: "Miqueias 5:2" },
+                    { question: "Quem foi o profeta que viu rodas dentro de rodas e seres viventes?", options: ["A) Ezequiel", "B) Isaías", "C) Jeremias"], correctAnswer: "A) Ezequiel", reference: "Ezequiel 1:15-21" },
+                    { question: "Quem foi o pai de Davi?", options: ["A) Jessé", "B) Boaz", "C) Obede"], correctAnswer: "A) Jessé", reference: "1 Samuel 16:1" },
+                    { question: "Qual rei foi afligido com lepra por oferecer incenso no templo?", options: ["A) Uzias", "B) Saul", "C) Salomão"], correctAnswer: "A) Uzias", reference: "2 Crônicas 26:16-21" },
+                    { question: "Qual profeta confrontou o rei Acabe e a rainha Jezabel?", options: ["A) Elias", "B) Eliseu", "C) Isaías"], correctAnswer: "A) Elias", reference: "1 Reis 18:17-19" },
+                    { question: "Qual era a profetisa que julgava Israel debaixo de uma palmeira?", options: ["A) Débora", "B) Ana", "C) Hulda"], correctAnswer: "A) Débora", reference: "Juízes 4:4-5" },
+                    { question: "Quem foi o general do exército de Davi que permaneceu leal até o fim?", options: ["A) Joabe", "B) Abner", "C) Urias"], correctAnswer: "A) Joabe", reference: "2 Samuel 20:23" }
+                ],
+                "Difícil": [
+                    { question: "Quem foi a rainha que salvou seu povo da destruição planejada por Hamã?", options: ["A) Ester", "B) Bate-Seba", "C) Abigail"], correctAnswer: "A) Ester", reference: "Ester 7:3-4" },
+                    { question: "Quem foi o profeta que sucedeu Elias?", options: ["A) Eliseu", "B) Isaías", "C) Jeremias"], correctAnswer: "A) Eliseu", reference: "2 Reis 2:9-15" },
+                    { question: "Qual era o nome do irmão de Pedro que foi chamado por Jesus no Novo Testamento e que também aparece no Antigo Testamento como nome de um dos 12 filhos de Jacó?", options: ["A) André", "B) Simão", "C) Levi"], correctAnswer: "C) Levi", reference: "Gênesis 29:34" },
+                    { question: "Quem foi o pai de Abraão?", options: ["A) Terá", "B) Naor", "C) Harã"], correctAnswer: "A) Terá", reference: "Gênesis 11:26" },
+                    { question: "Quem foi o homem que chorou amargamente ao saber que vendera sua herança por um prato de lentilhas?", options: ["A) Esaú", "B) Caim", "C) Rúben"], correctAnswer: "A) Esaú", reference: "Gênesis 25:29-34" },
+                    { question: "Quem foi o homem que teve lepra por ficar irado com Moisés?", options: ["A) Miriã", "B) Uzias", "C) Naamã"], correctAnswer: "A) Miriã", reference: "Números 12:9-10" },
+                    { question: "Quem foi o rei que pediu um instrumento para ouvir música enquanto profetizava?", options: ["A) Eliseu", "B) Davi", "C) Saul"], correctAnswer: "A) Eliseu", reference: "2 Reis 3:15" },
+                    { question: "Quem foi o rei que consultou uma médium em En-Dor?", options: ["A) Saul", "B) Acabe", "C) Roboão"], correctAnswer: "A) Saul", reference: "1 Samuel 28:7-8" },
+                    { question: "Quem foi o homem que ficou mudo até o nascimento de seu filho, conforme anunciado por Deus?", options: ["A) Zacarias", "B) Jeremias", "C) Elias"], correctAnswer: "A) Zacarias (embora o evento seja do NT, o nome também aparece no AT)", reference: "Lucas 1:20 (NT) – nome também em 2 Crônicas 24:20 (AT)" },
+                    { question: "Quem foi o homem que construiu um altar no Monte Carmelo para demonstrar o poder de Deus?", options: ["A) Elias", "B) Eliseu", "C) Moisés"], correctAnswer: "A) Elias", reference: "1 Reis 18:30-39" },
+                    { question: "Quem foi o profeta que predisse a seca e foi sustentado por corvos?", options: ["A) Elias", "B) Eliseu", "C) Jeremias"], correctAnswer: "A) Elias", reference: "1 Reis 17:1-6" },
+                    { question: "Quem foi o homem que quebrou os altares de Baal e derrubou o poste-ídolo?", options: ["A) Gideão", "B) Josias", "C) Asa"], correctAnswer: "A) Gideão", reference: "Juízes 6:25-27" },
+                    { question: "Quem foi o homem que matou um egípcio e escondeu o corpo na areia?", options: ["A) Moisés", "B) Davi", "C) Sansão"], correctAnswer: "A) Moisés", reference: "Êxodo 2:12" },
+                    { question: "Quem foi a mulher que se tornou mãe aos 90 anos de idade?", options: ["A) Sara", "B) Ana", "C) Rebeca"], correctAnswer: "A) Sara", reference: "Gênesis 17:17" },
+                    { question: "Quem foi o rei que teve um trono adornado com leões de ouro?", options: ["A) Salomão", "B) Roboão", "C) Ezequias"], correctAnswer: "A) Salomão", reference: "1 Reis 10:18-20" },
+                    { question: "Quem foi o homem que teve o nome mudado para Israel?", options: ["A) Jacó", "B) José", "C) Abraão"], correctAnswer: "A) Jacó", reference: "Gênesis 32:28" },
+                    { question: "Quem foi a mãe de Moisés?", options: ["A) Joquebede", "B) Miriã", "C) Ana"], correctAnswer: "A) Joquebede", reference: "Êxodo 6:20" },
+                    { question: "Quem foi o homem que Deus chamou para libertar Israel dos filisteus desde o ventre materno?", options: ["A) Sansão", "B) Samuel", "C) Gideão"], correctAnswer: "A) Sansão", reference: "Juízes 13:3-5" },
+                    { question: "Quem foi o rei conhecido por sua extrema maldade e por casar-se com Jezabel?", options: ["A) Acabe", "B) Saul", "C) Manassés"], correctAnswer: "A) Acabe", reference: "1 Reis 16:30-31" },
+                    { question: "Quem foi o homem que ofereceu seu filho Isaque como sacrifício por ordem de Deus?", options: ["A) Abraão", "B) Jacó", "C) Moisés"], correctAnswer: "A) Abraão", reference: "Gênesis 22:2-3" },
+                    { question: "Quem foi o homem que caiu em um poço seco, sendo poupado da morte pelos irmãos?", options: ["A) José", "B) Benjamim", "C) Levi"], correctAnswer: "A) José", reference: "Gênesis 37:24-25" },
+                    { question: "Quem foi o homem que viu um arbusto ardendo sem se consumir?", options: ["A) Moisés", "B) Elias", "C) Josué"], correctAnswer: "A) Moisés", reference: "Êxodo 3:2-4" },
+                    { question: "Quem foi o homem que fez um manto com pelos de camelo e se alimentava de gafanhotos e mel silvestre?", options: ["A) João Batista (NT)", "B) Elias", "C) Eliseu"], correctAnswer: "B) Elias", reference: "2 Reis 1:8" },
+                    { question: "Quem foi o homem que interpretou o sonho da estátua para Nabucodonosor?", options: ["A) Daniel", "B) José", "C) Ezequiel"], correctAnswer: "A) Daniel", reference: "Daniel 2:36-38" },
+                    { question: "Quem foi a mulher que se tornou rainha após a destituição de Vasti?", options: ["A) Ester", "B) Débora", "C) Rute"], correctAnswer: "A) Ester", reference: "Ester 2:17" },
+                    { question: "Quem foi o homem que pediu porção dobrada do espírito de Elias?", options: ["A) Eliseu", "B) Isaías", "C) Jeremias"], correctAnswer: "A) Eliseu", reference: "2 Reis 2:9" },
+                    { question: "Quem foi o homem que mandou apedrejar Nabote para tomar sua vinha?", options: ["A) Acabe", "B) Saul", "C) Jeroboão"], correctAnswer: "A) Acabe", reference: "1 Reis 21:7-13" },
+                    { question: "Quem foi o rei que teve lepra por tentar queimar incenso no templo?", options: ["A) Uzias", "B) Saul", "C) Roboão"], correctAnswer: "A) Uzias", reference: "2 Crônicas 26:16-19" },
+                    { question: "Quem foi o homem que teve o livro da lei lido diante de todo o povo após o retorno do cativeiro?", options: ["A) Esdras", "B) Neemias", "C) Zorobabel"], correctAnswer: "A) Esdras", reference: "Neemias 8:1-3" },
+                    { question: "Quem foi o homem que viu o Senhor assentado sobre um alto e sublime trono?", options: ["A) Isaías", "B) Ezequiel", "C) Jeremias"], correctAnswer: "A) Isaías", reference: "Isaías 6:1" },
+                    { question: "Quem foi o homem que lançou seu cajado sobre o rio Nilo, transformando a água em sangue?", options: ["A) Moisés", "B) Arão", "C) Josué"], correctAnswer: "B) Arão", reference: "Êxodo 7:19-20" },
+                    { question: "Quem foi o profeta que predisse o cativeiro babilônico e chorou pelo povo de Judá?", options: ["A) Jeremias", "B) Isaías", "C) Ezequiel"], correctAnswer: "A) Jeremias", reference: "Jeremias 25:11" },
+                    { question: "Quem foi o rei que pediu um instrumento para ouvir música enquanto profetizava?", options: ["A) Eliseu", "B) Davi", "C) Saul"], correctAnswer: "A) Eliseu", reference: "2 Reis 3:15" },
+                    { question: "Quem foi o rei que consultou uma médium em En-Dor?", options: ["A) Saul", "B) Acabe", "C) Roboão"], correctAnswer: "A) Saul", reference: "1 Samuel 28:7-8" },
+                    { question: "Quem foi o sacerdote de Midiã, sogro de Moisés?", options: ["A) Jetro", "B) Arão", "C) Eleazar"], correctAnswer: "A) Jetro", reference: "Êxodo 3:1" },
+                    { question: "Qual profeta foi levado em cativeiro para Babilônia na primeira deportação?", options: ["A) Daniel", "B) Ezequiel", "C) Jeremias"], correctAnswer: "A) Daniel", reference: "Daniel 1:1-6" },
+                    { question: "Quem foi a única juíza mulher em Israel?", options: ["A) Débora", "B) Jael", "C) Miriã"], correctAnswer: "A) Débora", reference: "Juízes 4:4" },
+                    { question: "Quem foi o profeta que foi instruído a se casar com uma prostituta para ilustrar a infidelidade de Israel?", options: ["A) Oséias", "B) Isaías", "C) Jeremias"], correctAnswer: "A) Oséias", reference: "Oséias 1:2" },
+                    { question: "Qual profeta teve um livro nomeado após ele que contém apenas um capítulo?", options: ["A) Obadias", "B) Joel", "C) Amós"], correctAnswer: "A) Obadias", reference: "Obadias 1:1" },
+                    { question: "Quem foi o profeta que foi jogado em um poço, mas foi resgatado por Ebede-Meleque?", options: ["A) Jeremias", "B) Isaías", "C) Ezequiel"], correctAnswer: "A) Jeremias", reference: "Jeremias 38:6-13" }
+                ]
+            },
+            "Novo Testamento": {
+                "Fácil": [
+                    { question: "Quem anunciou a Maria que ela seria mãe de Jesus?", options: ["A) Miguel", "B) Gabriel", "C) Rafael"], correctAnswer: "B) Gabriel", reference: "Lucas 1:26-31" },
+                    { question: "Onde Jesus nasceu?", options: ["A) Nazaré", "B) Belém", "C) Jerusalém"], correctAnswer: "B) Belém", reference: "Mateus 2:1" },
+                    { question: "Quem batizou Jesus?", options: ["A) João Batista", "B) Pedro", "C) André"], correctAnswer: "A) João Batista", reference: "Mateus 3:13-17" },
+                    { question: "Qual foi o primeiro milagre de Jesus?", options: ["A) Curar um cego", "B) Ressuscitar Lázaro", "C) Transformar água em vinho"], correctAnswer: "C) Transformar água em vinho", reference: "João 2:1-11" },
+                    { question: "Quem negou Jesus três vezes antes do galo cantar?", options: ["A) Pedro", "B) João", "C) Tomé"], correctAnswer: "A) Pedro", reference: "Mateus 26:69-75" },
+                    { question: "Quem traiu Jesus por trinta moedas de prata?", options: ["A) Judas Iscariotes", "B) Simão, o zelote", "C) Bartolomeu"], correctAnswer: "A) Judas Iscariotes", reference: "Mateus 26:14-15" },
+                    { question: "Quantos discípulos Jesus escolheu?", options: ["A) 10", "B) 12", "C) 14"], correctAnswer: "B) 12", reference: "Lucas 6:13" },
+                    { question: "Quem subiu em uma figueira para ver Jesus?", options: ["A) Zaqueu", "B) Bartimeu", "C) Simão"], correctAnswer: "A) Zaqueu", reference: "Lucas 19:1-4" },
+                    { question: "Quem foi o primeiro mártir cristão?", options: ["A) Tiago", "B) Estêvão", "C) João"], correctAnswer: "B) Estêvão", reference: "Atos 7:59-60" },
+                    { question: "Quem escreveu a maior parte das cartas do Novo Testamento?", options: ["A) Pedro", "B) Paulo", "C) João"], correctAnswer: "B) Paulo", reference: "Romanos 1:1; 2 Coríntios 1:1" },
+                    { question: "Quem foi o discípulo que duvidou da ressurreição de Jesus até vê-lo?", options: ["A) Tomé", "B) Natanael", "C) André"], correctAnswer: "A) Tomé", reference: "João 20:24-29" },
+                    { question: "Quem cuidou do corpo de Jesus e o colocou no túmulo?", options: ["A) José de Arimateia", "B) Nicodemos", "C) Simão Cireneu"], correctAnswer: "A) José de Arimateia", reference: "Mateus 27:57-60" },
+                    { question: "Quem foi o autor do livro de Apocalipse?", options: ["A) João", "B) Pedro", "C) Paulo"], correctAnswer: "A) João", reference: "Apocalipse 1:1-2" },
+                    { question: "Qual apóstolo era cobrador de impostos antes de seguir Jesus?", options: ["A) Mateus", "B) André", "C) Filipe"], correctAnswer: "A) Mateus", reference: "Mateus 9:9" },
+                    { question: "Quem carregou a cruz de Jesus no caminho para o Gólgota?", options: ["A) Simão Cireneu", "B) José de Arimateia", "C) Nicodemos"], correctAnswer: "A) Simão Cireneu", reference: "Mateus 27:32" },
+                    { question: "Qual discípulo escreveu o Evangelho mais longo?", options: ["A) João", "B) Lucas", "C) Mateus"], correctAnswer: "B) Lucas", reference: "Lucas 1:1-4" },
+                    { question: "Quem foi o apóstolo que andou sobre as águas com Jesus?", options: ["A) Pedro", "B) João", "C) Tiago"], correctAnswer: "A) Pedro", reference: "Mateus 14:28-29" },
+                    { question: "Quem ficou mudo até o nascimento de João Batista?", options: ["A) Zacarias", "B) José", "C) Simeão"], correctAnswer: "A) Zacarias", reference: "Lucas 1:18-20" },
+                    { question: "Quem escreveu o livro de Atos dos Apóstolos?", options: ["A) Lucas", "B) Paulo", "C) Pedro"], correctAnswer: "A) Lucas", reference: "Atos 1:1-3" },
+                    { question: "Quem foi o governador romano que autorizou a crucificação de Jesus?", options: ["A) Herodes Antipas", "B) Pôncio Pilatos", "C) Félix"], correctAnswer: "B) Pôncio Pilatos", reference: "Mateus 27:24-26" },
+                    { question: "Quem foi o rei da Judeia durante o nascimento de Jesus?", options: ["A) Herodes, o Grande", "B) Pôncio Pilatos", "C) César Augusto"], correctAnswer: "A) Herodes, o Grande", reference: "Mateus 2:1" },
+                    { question: "Quem pregou no dia de Pentecostes?", options: ["A) Pedro", "B) Paulo", "C) João"], correctAnswer: "A) Pedro", reference: "Atos 2:14-41" },
+                    { question: "Quem foi o discípulo conhecido como “o discípulo amado”?", options: ["A) João", "B) Pedro", "C) Tiago"], correctAnswer: "A) João", reference: "João 13:23" },
+                    { question: "Quem negou Jesus três vezes?", options: ["A) Pedro", "B) João", "C) Tomé"], correctAnswer: "A) Pedro", reference: "Mateus 26:69-75" },
+                    { question: "Quem foi o profeta que batizou Jesus?", options: ["A) João Batista", "B) Elias", "C) Eliseu"], correctAnswer: "A) João Batista", reference: "Mateus 3:13-17" },
+                    { question: "Quem foi a primeira pessoa a ver Jesus ressuscitado?", options: ["A) Maria, mãe de Jesus", "B) Maria Madalena", "C) João"], correctAnswer: "B) Maria Madalena", reference: "João 20:14-18" },
+                    { question: "Quem foi o apóstolo que andou sobre as águas com Jesus?", options: ["A) Pedro", "B) João", "C) Tiago"], correctAnswer: "A) Pedro", reference: "Mateus 14:28-29" },
+                    { question: "Quem curou o paralítico que foi baixado pelo telhado?", options: ["A) Jesus", "B) Pedro", "C) Paulo"], correctAnswer: "A) Jesus", reference: "Marcos 2:3-12" },
+                    { question: "Quem ajudou Jesus a carregar a cruz no caminho para o Gólgota?", options: ["A) Simão Cireneu", "B) José de Arimateia", "C) Nicodemos"], correctAnswer: "A) Simão Cireneu", reference: "Mateus 27:32" },
+                    { question: "Qual discípulo foi o único a estar presente na crucificação de Jesus, além de Maria?", options: ["A) João", "B) Pedro", "C) Tiago"], correctAnswer: "A) João", reference: "João 19:26-27" }
+                ],
+                "Médio": [
+                    { question: "Quem foi o primeiro apóstolo a ser martirizado?", options: ["A) Pedro", "B) Tiago, filho de Zebedeu", "C) André"], correctAnswer: "B) Tiago, filho de Zebedeu", reference: "Atos 12:1-2" },
+                    { question: "Qual discípulo levou Natanael até Jesus?", options: ["A) Filipe", "B) André", "C) João"], correctAnswer: "A) Filipe", reference: "João 1:45-46" },
+                    { question: "Quem foi libertado da prisão por um anjo à noite?", options: ["A) Paulo", "B) Pedro", "C) Estêvão"], correctAnswer: "B) Pedro", reference: "Atos 12:6-10" },
+                    { question: "Quem escreveu o Evangelho dirigido a Teófilo?", options: ["A) Mateus", "B) Lucas", "C) Marcos"], correctAnswer: "B) Lucas", reference: "Lucas 1:1-3" },
+                    { question: "Quem foi o intérprete e companheiro de viagem de Paulo?", options: ["A) Marcos", "B) Barnabé", "C) Silas"], correctAnswer: "A) Marcos", reference: "Atos 12:25; Colossenses 4:10" },
+                    { question: "Quem vendeu um campo e entregou o valor aos apóstolos?", options: ["A) Barnabé", "B) Ananias", "C) Nicodemos"], correctAnswer: "A) Barnabé", reference: "Atos 4:36-37" },
+                    { question: "Quem mentiu sobre o valor da venda e morreu junto com sua esposa?", options: ["A) Simão", "B) Ananias", "C) Alexandre"], correctAnswer: "B) Ananias", reference: "Atos 5:1-10" },
+                    { question: "Quem foi o centurião romano convertido em Cesareia?", options: ["A) Cornélio", "B) Crispo", "C) Lídia"], correctAnswer: "A) Cornélio", reference: "Atos 10:1-48" },
+                    { question: "Quem caiu da janela e morreu, mas foi ressuscitado por Paulo?", options: ["A) Êutico", "B) Trófimo", "C) Timóteo"], correctAnswer: "A) Êutico", reference: "Atos 20:9-12" },
+                    { question: "Quem escreveu a carta aos Hebreus?", options: ["A) Paulo", "B) Desconhecido", "C) Pedro"], correctAnswer: "B) Desconhecido (o autor não é identificado)", reference: "Hebreus 1:1-2" },
+                    { question: "Quem disse: “Importa obedecer a Deus antes que aos homens”?", options: ["A) Pedro e João", "B) Paulo e Silas", "C) Tiago e João"], correctAnswer: "A) Pedro e João", reference: "Atos 4:19" },
+                    { question: "Quem foi apedrejado e teve o rosto brilhando como de um anjo?", options: ["A) Estêvão", "B) Tiago", "C) Paulo"], correctAnswer: "A) Estêvão", reference: "Atos 6:15; 7:54-60" },
+                    { question: "Qual discípulo foi chamado de “filho da consolação”?", options: ["A) Barnabé", "B) Timóteo", "C) Silas"], correctAnswer: "A) Barnabé", reference: "Atos 4:36" },
+                    { question: "Quem ficou preso com Paulo quando houve um terremoto em Filipos?", options: ["A) Silas", "B) Pedro", "C) Lucas"], correctAnswer: "A) Silas", reference: "Atos 16:25-26" },
+                    { question: "Quem curou o coxo na porta Formosa com Pedro?", options: ["A) João", "B) André", "C) Filipe"], correctAnswer: "A) João", reference: "Atos 3:1-8" },
+                    { question: "Quem foi chamado de “o amado médico”?", options: ["A) Lucas", "B) Marcos", "C) Timóteo"], correctAnswer: "A) Lucas", reference: "Colossenses 4:14" },
+                    { question: "Quem foi a vendedora de púrpura convertida em Filipos?", options: ["A) Priscila", "B) Lídia", "C) Dorcas"], correctAnswer: "B) Lídia", reference: "Atos 16:14-15" },
+                    { question: "Quem foi ressuscitada por Pedro em Jope?", options: ["A) Lídia", "B) Dorcas (Tabita)", "C) Eunice"], correctAnswer: "B) Dorcas (Tabita)", reference: "Atos 9:36-41" },
+                    { question: "Quem foi repreendido por Paulo por ter se afastado dos gentios por medo dos judeus?", options: ["A) Pedro", "B) Tiago", "C) João"], correctAnswer: "A) Pedro", reference: "Gálatas 2:11-14" },
+                    { question: "Quem foi o primeiro gentio a receber o Espírito Santo, segundo o livro de Atos?", options: ["A) Cornélio", "B) Lídia", "C) Simão, o mago"], correctAnswer: "A) Cornélio", reference: "Atos 10:44-48" },
+                    { question: "Quem foi o apóstolo conhecido como “o incrédulo”?", options: ["A) Tomé", "B) Judas Iscariotes", "C) Bartolomeu"], correctAnswer: "A) Tomé", reference: "João 20:24-29" },
+                    { question: "Qual foi a profissão de Zaqueu, que recebeu Jesus em sua casa?", options: ["A) Pescador", "B) Cobrador de impostos", "C) Carpinteiro"], correctAnswer: "B) Cobrador de impostos", reference: "Lucas 19:2-5" },
+                    { question: "Quem era o pai de João Batista?", options: ["A) Zacarias", "B) Simão", "C) José"], correctAnswer: "A) Zacarias", reference: "Lucas 1:5" },
+                    { question: "Quem era o governador romano na época da crucificação de Jesus?", options: ["A) Pôncio Pilatos", "B) Herodes Antipas", "C) Félix"], correctAnswer: "A) Pôncio Pilatos", reference: "João 18:28-40" },
+                    { question: "Quem foi o centurião que reconheceu Jesus como Filho de Deus ao morrer na cruz?", options: ["A) O centurião romano", "B) Pilatos", "C) Herodes"], correctAnswer: "A) O centurião romano", reference: "Marcos 15:39" },
+                    { question: "Quem foi o líder da igreja em Jerusalém após a ascensão de Jesus?", options: ["A) Tiago, irmão de Jesus", "B) Pedro", "C) João"], correctAnswer: "A) Tiago, irmão de Jesus", reference: "Atos 15:13" },
+                    { question: "Quem curou o coxo na porta do templo com Pedro?", options: ["A) João", "B) André", "C) Filipe"], correctAnswer: "A) João", reference: "Atos 3:1-8" },
+                    { question: "Quem foi o apóstolo que teve sua vida transformada na estrada de Damasco?", options: ["A) Paulo", "B) Pedro", "C) Tiago"], correctAnswer: "A) Paulo", reference: "Atos 9:3-6" },
+                    { question: "Quem foi o discípulo que pescou com Jesus e depois se tornou líder da igreja?", options: ["A) Pedro", "B) João", "C) André"], correctAnswer: "A) Pedro", reference: "João 21:15-17" },
+                    { question: "Quem foi o apóstolo que escreveu a epístola de Hebreus?", options: ["A) Autor desconhecido", "B) Paulo", "C) Pedro"], correctAnswer: "A) Autor desconhecido", reference: "Hebreus 1:1" }
+                ],
+                "Difícil": [
+                    { question: "Qual apóstolo foi chamado de “o irmão do Senhor”?", options: ["A) Tiago", "B) João", "C) Pedro"], correctAnswer: "A) Tiago", reference: "Gálatas 1:19" },
+                    { question: "Quem é conhecido como “o apóstolo dos gentios”?", options: ["A) Paulo", "B) Pedro", "C) João"], correctAnswer: "A) Paulo", reference: "Romanos 11:13" },
+                    { question: "Em qual cidade Paulo nasceu?", options: ["A) Tarso", "B) Antioquia", "C) Jerusalém"], correctAnswer: "A) Tarso", reference: "Atos 21:39" },
+                    { question: "Quem foram os primeiros discípulos chamados por Jesus?", options: ["A) Pedro e André", "B) Tiago e João", "C) Mateus e Tomé"], correctAnswer: "A) Pedro e André", reference: "Mateus 4:18-20" },
+                    { question: "Quem curou o paralítico que foi baixado pelo telhado?", options: ["A) Jesus", "B) Pedro", "C) Paulo"], correctAnswer: "A) Jesus", reference: "Marcos 2:3-12" },
+                    { question: "Quem foi a mulher samaritana que encontrou Jesus no poço?", options: ["A) Maria Madalena", "B) A mulher samaritana", "C) Marta"], correctAnswer: "B) A mulher samaritana", reference: "João 4:7-26" },
+                    { question: "Quem ajudou Paulo e Silas na prisão em Filipos?", options: ["A) O carcereiro", "B) Barnabé", "C) Timóteo"], correctAnswer: "A) O carcereiro", reference: "Atos 16:25-34" },
+                    { question: "Quem foi o homem que ajudou Jesus a carregar a cruz?", options: ["A) Simão Cireneu", "B) José de Arimateia", "C) Nicodemos"], correctAnswer: "A) Simão Cireneu", reference: "Marcos 15:21" },
+                    { question: "Qual apóstolo escreveu o Evangelho que enfatiza o amor?", options: ["A) João", "B) Mateus", "C) Lucas"], correctAnswer: "A) João", reference: "João 13:34-35" },
+                    { question: "Qual discípulo era conhecido como “o Zelote”?", options: ["A) Simão", "B) Judas Iscariotes", "C) Bartolomeu"], correctAnswer: "A) Simão", reference: "Lucas 6:15" },
+                    { question: "Quem foi o primeiro apóstolo a pregar aos gentios?", options: ["A) Pedro", "B) Paulo", "C) João"], correctAnswer: "A) Pedro", reference: "Atos 10:34-48" },
+                    { question: "Quem foi o rei da Judeia que mandou matar os meninos em Belém?", options: ["A) Herodes, o Grande", "B) Herodes Antipas", "C) César Augusto"], correctAnswer: "A) Herodes, o Grande", reference: "Mateus 2:16" },
+                    { question: "Quem escreveu a maioria das epístolas do Novo Testamento?", options: ["A) Paulo", "B) Pedro", "C) Tiago"], correctAnswer: "A) Paulo", reference: "Romanos 1:1" },
+                    { question: "Quem curou o coxo na porta do templo com Pedro?", options: ["A) João", "B) André", "C) Filipe"], correctAnswer: "A) João", reference: "Atos 3:1-8" },
+                    { question: "Quem era o discípulo chamado de “o filho da Trovão”?", options: ["A) Tiago, filho de Zebedeu", "B) João", "C) Pedro"], correctAnswer: "A) Tiago, filho de Zebedeu", reference: "Marcos 3:17" },
+                    { question: "Qual apóstolo foi preso e libertado por um anjo?", options: ["A) Pedro", "B) Paulo", "C) Tiago"], correctAnswer: "A) Pedro", reference: "Atos 12:6-10" },
+                    { question: "Quem foi o jovem que fugiu de uma prisão em Filipos, deixando sua túnica para trás?", options: ["A) Êutico", "B) Timóteo", "C) Tito"], correctAnswer: "A) Êutico", reference: "Atos 20:9-12" },
+                    { question: "Qual discípulo foi chamado “o irmão do Senhor” e escreveu uma epístola?", options: ["A) Tiago", "B) Pedro", "C) João"], correctAnswer: "A) Tiago", reference: "Tiago 1:1" },
+                    { question: "Quem foi o apóstolo que teve uma visão do céu aberto e viu um grande lençol cheio de animais?", options: ["A) Pedro", "B) Paulo", "C) João"], correctAnswer: "A) Pedro", reference: "Atos 10:9-16" },
+                    { question: "Quem foi o apóstolo que escreveu o Evangelho dirigido a um médico chamado Teófilo?", options: ["A) Lucas", "B) Marcos", "C) Mateus"], correctAnswer: "A) Lucas", reference: "Lucas 1:3" },
+                    { question: "Quem foi o primeiro convertido em Filipos?", options: ["A) Lídia", "B) Damaris", "C) Priscila"], correctAnswer: "A) Lídia", reference: "Atos 16:14-15" },
+                    { question: "Quem foi o apóstolo que se chamava Saulo antes de sua conversão?", options: ["A) Paulo", "B) Pedro", "C) Tiago"], correctAnswer: "A) Paulo", reference: "Atos 9:1-19" },
+                    { question: "Quem foi o apóstolo que escreveu as três epístolas conhecidas como “epístolas gerais”?", options: ["A) João", "B) Pedro", "C) Tiago"], correctAnswer: "A) João", reference: "1 João 1:1" },
+                    { question: "Quem batizou o eunuco etíope na estrada de Gaza?", options: ["A) Filipe", "B) Paulo", "C) Pedro"], correctAnswer: "A) Filipe", reference: "Atos 8:26-40" },
+                    { question: "Qual apóstolo é conhecido por escrever o Evangelho que começa com “No princípio era o Verbo”?", options: ["A) João", "B) Mateus", "C) Lucas"], correctAnswer: "A) João", reference: "João 1:1" },
+                    { question: "Quem foi o discípulo que Jesus chamou de “o amigo” no Evangelho de João?", options: ["A) João", "B) Pedro", "C) Tiago"], correctAnswer: "A) João", reference: "João 15:15" },
+                    { question: "Quem foi o apóstolo que escreveu a carta aos Romanos?", options: ["A) Paulo", "B) Pedro", "C) Tiago"], correctAnswer: "A) Paulo", reference: "Romanos 1:1" },
+                    { question: "Quem escreveu a epístola de Tiago?", options: ["A) Tiago, irmão de Jesus", "B) Tiago, filho de Zebedeu", "C) Tiago, o Menor"], correctAnswer: "A) Tiago, irmão de Jesus", reference: "Tiago 1:1" },
+                    { question: "Qual apóstolo foi conhecido como “o apóstolo do amor”?", options: ["A) João", "B) Paulo", "C) Pedro"], correctAnswer: "A) João", reference: "1 João 4:7-8" },
+                    { question: "Quem teve uma visão do apocalipse e escreveu o livro de Apocalipse?", options: ["A) João", "B) Pedro", "C) Paulo"], correctAnswer: "A) João", reference: "Apocalipse 1:1-2" },
+                    { question: "Quem foi o apóstolo que morreu crucificado de cabeça para baixo?", options: ["A) Pedro", "B) Paulo", "C) Tiago"], correctAnswer: "A) Pedro", reference: "Tradicionalmente aceito, não explicitamente na Bíblia" },
+                    { question: "Quem foi o apóstolo que escreveu o Evangelho dirigido a judeus convertidos?", options: ["A) Mateus", "B) João", "C) Lucas"], correctAnswer: "A) Mateus", reference: "Mateus 1:1" },
+                    { question: "Quem foi o apóstolo conhecido por sua incredulidade após a ressurreição?", options: ["A) Tomé", "B) Pedro", "C) João"], correctAnswer: "A) Tomé", reference: "João 20:24-29" },
+                    { question: "Quem foi o apóstolo que escreveu a epístola aos Gálatas?", options: ["A) Paulo", "B) Pedro", "C) João"], correctAnswer: "A) Paulo", reference: "Gálatas 1:1" },
+                    { question: "Quem foi o apóstolo que escreveu a segunda epístola a Timóteo?", options: ["A) Paulo", "B) Pedro", "C) João"], correctAnswer: "A) Paulo", reference: "2 Timóteo 1:1" },
+                    { question: "Quem foi o apóstolo que escreveu as epístolas de Pedro?", options: ["A) Pedro", "B) Paulo", "C) João"], correctAnswer: "A) Pedro", reference: "1 Pedro 1:1" },
+                    { question: "Quem foi o apóstolo que escreveu o livro de Judas?", options: ["A) Judas, irmão de Tiago", "B) Judas Iscariotes", "C) Tiago, irmão de Jesus"], correctAnswer: "A) Judas, irmão de Tiago", reference: "Judas 1:1" },
+                    { question: "Qual apóstolo foi lançado no fogo e não foi queimado, segundo a tradição?", options: ["A) João", "B) Pedro", "C) Paulo"], correctAnswer: "A) João", reference: "Não na Bíblia, mas tradição cristã antiga" },
+                    { question: "Quem foi o companheiro de Paulo em sua primeira viagem missionária?", options: ["A) Barnabé", "B) Silas", "C) Timóteo"], correctAnswer: "A) Barnabé", reference: "Atos 13:2" },
+                    { question: "Qual a cidade onde os discípulos foram chamados 'cristãos' pela primeira vez?", options: ["A) Antioquia", "B) Jerusalém", "C) Roma"], correctAnswer: "A) Antioquia", reference: "Atos 11:26" }
+                ]
+            },
+            "Genealogia Bíblica": {
+                "Fácil": [
+                    { question: "Quem foi o pai de Abraão?", options: ["A) Terá", "B) Noé", "C) Isaque"], correctAnswer: "A) Terá", reference: "Gênesis 11:26" },
+                    { question: "Quem foi o filho mais velho de Isaque?", options: ["A) Jacó", "B) Esaú", "C) José"], correctAnswer: "B) Esaú", reference: "Gênesis 25:25" },
+                    { question: "Quem foi o pai de Davi?", options: ["A) Jessé", "B) Saul", "C) Isai"], correctAnswer: "A) Jessé", reference: "1 Samuel 16:1" },
+                    { question: "Quem foi o filho de Jacó que teve 12 filhos que formaram as tribos de Israel?", options: ["A) José", "B) Judá", "C) Jacó mesmo"], correctAnswer: "C) Jacó mesmo", reference: "Gênesis 35:22-26" },
+                    { question: "Quem foi o pai de Moisés?", options: ["A) Anrão", "B) Arão", "C) Josué"], correctAnswer: "A) Anrão", reference: "Êxodo 6:20" },
+                    { question: "Quem foi o pai de Salomão?", options: ["A) Davi", "B) Saul", "C) Jessé"], correctAnswer: "A) Davi", reference: "2 Samuel 12:24" },
+                    { question: "Quem foi o filho de Noé que recebeu a bênção após o dilúvio?", options: ["A) Cam", "B) Sem", "C) Jafé"], correctAnswer: "B) Sem", reference: "Gênesis 9:26-27" },
+                    { question: "Quem foi o pai de Esaú e Jacó?", options: ["A) Isaque", "B) Abraão", "C) Noé"], correctAnswer: "A) Isaque", reference: "Gênesis 25:21-26" },
+                    { question: "Quem foi o filho de Abraão com Hagar?", options: ["A) Ismael", "B) Isaque", "C) Esaú"], correctAnswer: "A) Ismael", reference: "Gênesis 16:15" },
+                    { question: "Quem foi o pai de João Batista?", options: ["A) Zacarias", "B) José", "C) Simeão"], correctAnswer: "A) Zacarias", reference: "Lucas 1:5" },
+                    { question: "Quem foi o pai de Jesus segundo a genealogia de Mateus?", options: ["A) José", "B) Davi", "C) Salomão"], correctAnswer: "A) José", reference: "Mateus 1:16" },
+                    { question: "Quem foi o bisavô de Jesus segundo a genealogia de Lucas?", options: ["A) Natã", "B) Salomão", "C) Jessé"], correctAnswer: "A) Natã", reference: "Lucas 3:31" },
+                    { question: "Quem foi o pai de Pedro?", options: ["A) Jonas", "B) Simão", "C) Tiago"], correctAnswer: "A) Jonas", reference: "Mateus 16:17" },
+                    { question: "Quem foi o avô de Davi?", options: ["A) Obede", "B) Jessé", "C) Saul"], correctAnswer: "A) Obede", reference: "Rute 4:17" },
+                    { question: "Quem foi a mãe de Samuel?", options: ["A) Ana", "B) Sara", "C) Rebeca"], correctAnswer: "A) Ana", reference: "1 Samuel 1:20" },
+                    { question: "Quem foi o pai de Salatiel?", options: ["A) Jeconias", "B) Zorobabel", "C) Josias"], correctAnswer: "A) Jeconias", reference: "Mateus 1:12" },
+                    { question: "Quem foi o pai de João, o Evangelista?", options: ["A) Zebedeu", "B) Jonas", "C) Simão"], correctAnswer: "A) Zebedeu", reference: "Marcos 1:19" },
+                    { question: "Quem foi o filho de Jacó que recebeu o manto colorido?", options: ["A) José", "B) Benjamim", "C) Judá"], correctAnswer: "A) José", reference: "Gênesis 37:3" },
+                    { question: "Quem foi o pai de Esaú?", options: ["A) Isaque", "B) Abraão", "C) Jacó"], correctAnswer: "A) Isaque", reference: "Gênesis 25:25" },
+                    { question: "Quem foi o filho de Jacó que se tornou rei no Egito?", options: ["A) José", "B) Levi", "C) Judá"], correctAnswer: "A) José", reference: "Gênesis 41:41" },
+                    { question: "Quem foi o pai de Ezequias, rei de Judá?", options: ["A) Manassés", "B) Acaz", "C) Josias"], correctAnswer: "B) Acaz", reference: "2 Reis 18:1" },
+                    { question: "Quem foi o filho de Noé que viu a nudez do pai?", options: ["A) Cam", "B) Sem", "C) Jafé"], correctAnswer: "A) Cam", reference: "Gênesis 9:20-24" },
+                    { question: "Quem foi o pai de Esaú e Jacó?", options: ["A) Isaque", "B) Abraão", "C) Noé"], correctAnswer: "A) Isaque", reference: "Gênesis 25:21-26" },
+                    { question: "Quem foi o pai de Salomão, segundo o Antigo Testamento?", options: ["A) Davi", "B) Saul", "C) Josias"], correctAnswer: "A) Davi", reference: "2 Samuel 12:24" },
+                    { question: "Quem foi o filho de Isaque que se tornou pai de doze tribos?", options: ["A) Jacó", "B) Esaú", "C) José"], correctAnswer: "A) Jacó", reference: "Gênesis 35:22-26" },
+                    { question: "Quem foi o pai de Rute, que se casou com Boaz?", options: ["A) Elimeleque", "B) Noé", "C) Obede"], correctAnswer: "A) Elimeleque", reference: "Rute 1:1" },
+                    { question: "Quem foi o filho de Davi que se tornou rei depois dele?", options: ["A) Salomão", "B) Absalão", "C) Adonias"], correctAnswer: "A) Salomão", reference: "1 Reis 1:39" },
+                    { question: "Quem foi o pai de Josias, rei de Judá?", options: ["A) Amon", "B) Manassés", "C) Ezequias"], correctAnswer: "A) Amon", reference: "2 Reis 21:19" },
+                    { question: "Quem foi o pai de Jesus segundo a genealogia de Lucas?", options: ["A) José, filho de Heli", "B) José, filho de Jacó", "C) Davi"], correctAnswer: "A) José, filho de Heli", reference: "Lucas 3:23" },
+                    { question: "Quem foi o pai do profeta Samuel?", options: ["A) Elcana", "B) Eli", "C) Jessé"], correctAnswer: "A) Elcana", reference: "1 Samuel 1:1-20" }
+                ],
+                "Médio": [
+                    { question: "Quem foi o pai de Zacarias, pai de João Batista?", options: ["A) Baraque", "B) Arão", "C) Jeozada"], correctAnswer: "C) Jeozada (ou Jehoiada)", reference: "Lucas 1:5 (referência implícita)" },
+                    { question: "Quem foi o pai de Eliseu, sucessor de Elias?", options: ["A) Safate", "B) Elizeu", "C) Amoz"], correctAnswer: "A) Safate", reference: "1 Reis 19:16" },
+                    { question: "Quem foi o pai de José, marido de Maria?", options: ["A) Jacó", "B) Heli", "C) Natã"], correctAnswer: "B) Heli", reference: "Lucas 3:23" },
+                    { question: "Quem foi o pai de Efraim e Manassés?", options: ["A) José", "B) Judá", "C) Levi"], correctAnswer: "A) José", reference: "Gênesis 48:5" },
+                    { question: "Quem foi o pai de Esaú, conforme o relato bíblico?", options: ["A) Isaque", "B) Abraão", "C) Jacó"], correctAnswer: "A) Isaque", reference: "Gênesis 25:25" },
+                    { question: "Quem foi o pai de João Batista?", options: ["A) Zacarias", "B) Simão", "C) Anrão"], correctAnswer: "A) Zacarias", reference: "Lucas 1:5" },
+                    { question: "Quem foi o pai de Timóteo, companheiro de Paulo?", options: ["A) Desconhecido, mãe judia", "B) Pai judeu, mãe gentia", "C) Ambos gentios"], correctAnswer: "A) Desconhecido, mãe judia", reference: "Atos 16:1" },
+                    { question: "Quem foi o pai de José do Egito?", options: ["A) Jacó", "B) Esaú", "C) Judá"], correctAnswer: "A) Jacó", reference: "Gênesis 37:3" },
+                    { question: "Quem foi o pai de Levi, um dos filhos de Jacó?", options: ["A) Jacó", "B) Esaú", "C) José"], correctAnswer: "A) Jacó", reference: "Gênesis 29:34" },
+                    { question: "Quem foi o pai de Judá, uma das doze tribos de Israel?", options: ["A) Jacó", "B) Esaú", "C) José"], correctAnswer: "A) Jacó", reference: "Gênesis 29:35" },
+                    { question: "Quem foi o pai de Salatiel, citado na genealogia de Jesus?", options: ["A) Jeconias", "B) Zorobabel", "C) Neemias"], correctAnswer: "A) Jeconias", reference: "Mateus 1:12" },
+                    { question: "Quem foi o pai de Eliézer, servo de Abraão?", options: ["A) Abraão", "B) Nahor", "C) Ismael"], correctAnswer: "B) Nahor", reference: "Gênesis 15:2" },
+                    { question: "Quem foi o pai de Enos, filho de Sete?", options: ["A) Sete", "B) Adão", "C) Noé"], correctAnswer: "A) Sete", reference: "Gênesis 4:26" },
+                    { question: "Quem foi o pai de Josias, o rei fiel de Judá?", options: ["A) Amon", "B) Manassés", "C) Ezequias"], correctAnswer: "A) Amon", reference: "2 Reis 21:19" },
+                    { question: "Quem foi o pai de Jeú, rei de Israel?", options: ["A) Nínri", "B) Jeoacaz", "C) Acabe"], correctAnswer: "A) Nínri", reference: "2 Reis 9:2" },
+                    { question: "Quem foi o pai de Matusalém, o homem mais velho da Bíblia?", options: ["A) Enoque", "B) Lameque", "C) Noé"], correctAnswer: "B) Lameque", reference: "Gênesis 5:21-27" },
+                    { question: "Quem foi o pai de Noé?", options: ["A) Lameque", "B) Enoque", "C) Matusalém"], correctAnswer: "A) Lameque", reference: "Gênesis 5:28-29" },
+                    { question: "Quem foi o pai de Esaú, o irmão de Jacó?", options: ["A) Isaque", "B) Abraão", "C) Jacó"], correctAnswer: "A) Isaque", reference: "Gênesis 25:25" },
+                    { question: "Quem foi o pai de Davi, o segundo rei de Israel?", options: ["A) Jessé", "B) Saul", "C) Abner"], correctAnswer: "A) Jessé", reference: "1 Samuel 16:1" },
+                    { question: "Quem foi o pai de Eliseu, sucessor do profeta Elias?", options: ["A) Safate", "B) Jefté", "C) Eliseu mesmo"], correctAnswer: "A) Safate", reference: "1 Reis 19:16" },
+                    { question: "Quem foi o pai de João Batista?", options: ["A) Zacarias", "B) Simão", "C) Anrão"], correctAnswer: "A) Zacarias", reference: "Lucas 1:5" },
+                    { question: "Quem foi o pai de José, esposo de Maria?", options: ["A) Heli", "B) Jacó", "C) Natã"], correctAnswer: "A) Heli", reference: "Lucas 3:23" },
+                    { question: "Quem foi o pai de Levi, um dos doze filhos de Jacó?", options: ["A) Jacó", "B) Esaú", "C) José"], correctAnswer: "A) Jacó", reference: "Gênesis 29:34" },
+                    { question: "Quem foi o pai de Judá?", options: ["A) Jacó", "B) Esaú", "C) José"], correctAnswer: "A) Jacó", reference: "Gênesis 29:35" },
+                    { question: "Quem foi o pai de Salatiel?", options: ["A) Jeconias", "B) Zorobabel", "C) Neemias"], correctAnswer: "A) Jeconias", reference: "Mateus 1:12" },
+                    { question: "Quem foi o pai de Jafé, um dos filhos de Noé?", options: ["A) Noé", "B) Cam", "C) Sem"], correctAnswer: "A) Noé", reference: "Gênesis 5:32" },
+                    { question: "Quem foi o pai de Sem, filho de Noé?", options: ["A) Noé", "B) Cam", "C) Jafé"], correctAnswer: "A) Noé", reference: "Gênesis 5:32" },
+                    { question: "Quem foi o pai de Cam, filho de Noé?", options: ["A) Noé", "B) Sem", "C) Jafé"], correctAnswer: "A) Noé", reference: "Gênesis 5:32" },
+                    { question: "Quem foi o pai de Mical, esposa de Davi?", options: ["A) Saul", "B) Jessé", "C) Abner"], correctAnswer: "A) Saul", reference: "1 Samuel 18:20" },
+                    { question: "Quem foi o pai de Rebeca, esposa de Isaque?", options: ["A) Betuel", "B) Abraão", "C) Labão"], correctAnswer: "A) Betuel", reference: "Gênesis 24:15" }
+                ],
+                "Difícil": [
+                    { question: "Quem foi o pai de Enos?", options: ["A) Sete", "B) Adão", "C) Noé"], correctAnswer: "A) Sete", reference: "Gênesis 4:26" },
+                    { question: "Quem foi o pai de Matusalém?", options: ["A) Lameque", "B) Enoque", "C) Noé"], correctAnswer: "A) Lameque", reference: "Gênesis 5:21-27" },
+                    { question: "Quem foi o pai de Noé?", options: ["A) Lameque", "B) Enoque", "C) Matusalém"], correctAnswer: "A) Lameque", reference: "Gênesis 5:28-29" },
+                    { question: "Quem foi o pai de Isaque?", options: ["A) Abraão", "B) Noé", "C) Jacó"], correctAnswer: "A) Abraão", reference: "Gênesis 21:3" },
+                    { question: "Quem foi o pai de Jacó e Esaú?", options: ["A) Isaque", "B) Abraão", "C) Noé"], correctAnswer: "A) Isaque", reference: "Gênesis 25:21-26" },
+                    { question: "Quem foi o pai de José, vendido pelos irmãos?", options: ["A) Jacó", "B) Esaú", "C) Judá"], correctAnswer: "A) Jacó", reference: "Gênesis 37:3" },
+                    { question: "Quem foi o pai de Moisés?", options: ["A) Anrão", "B) Arão", "C) Josué"], correctAnswer: "A) Anrão", reference: "Êxodo 6:20" },
+                    { question: "Quem foi o pai de Josué, sucessor de Moisés?", options: ["A) Num", "B) Calebe", "C) Eliezer"], correctAnswer: "A) Num", reference: "Números 13:8" },
+                    { question: "Quem foi o pai do profeta Samuel?", options: ["A) Elcana", "B) Eli", "C) Jessé"], correctAnswer: "A) Elcana", reference: "1 Samuel 1:1-20" },
+                    { question: "Quem foi o pai de Davi?", options: ["A) Jessé", "B) Saul", "C) Abner"], correctAnswer: "A) Jessé", reference: "1 Samuel 16:1" },
+                    { question: "Quem foi o pai de Salomão?", options: ["A) Davi", "B) Saul", "C) Jessé"], correctAnswer: "A) Davi", reference: "2 Samuel 12:24" },
+                    { question: "Quem foi o pai de Neemias, líder que ajudou a reconstruir Jerusalém?", options: ["A) Hacalias", "B) Salum", "C) Zorobabel"], correctAnswer: "A) Hacalias", reference: "Neemias 1:1" },
+                    { question: "Quem foi o pai de Josias, rei de Judá?", options: ["A) Amon", "B) Manassés", "C) Ezequias"], correctAnswer: "A) Amon", reference: "2 Reis 21:19" },
+                    { question: "Quem foi o pai de Zorobabel, líder do povo no retorno do exílio? ", options: ["A) Salatiel", "B) Jeconias", "C) Neemias"], correctAnswer: "A) Salatiel", reference: "Esdras 3:2" },
+                    { question: "Quem foi o pai de João Batista?", options: ["A) Zacarias", "B) Simeão", "C) Jeozada"], correctAnswer: "A) Zacarias", reference: "Lucas 1:5" },
+                    { question: "Quem foi o pai de Jesus segundo a genealogia em Lucas?", options: ["A) José, filho de Heli", "B) José, filho de Jacó", "C) Davi"], correctAnswer: "A) José, filho de Heli", reference: "Lucas 3:23" },
+                    { question: "Quem foi o pai de Simão Pedro?", options: ["A) Jonas", "B) Simão", "C) Tiago"], correctAnswer: "A) Jonas", reference: "Mateus 16:17" },
+                    { question: "Quem foi o pai de Judas, autor da epístola de Judas?", options: ["A) Tiago", "B) Judas Iscariotes", "C) Jacó"], correctAnswer: "A) Tiago", reference: "Judas 1:1" },
+                    { question: "Quem foi o pai de Bartolomeu, um dos doze apóstolos?", options: ["A) Natanael", "B) Simão", "C) Tiago"], correctAnswer: "A) Natanael (considerado o mesmo que Bartolomeu)", reference: "João 1:45-49" },
+                    { question: "Quem foi o pai de Matias, escolhido para substituir Judas Iscariotes?", options: ["A) Não é informado na Bíblia", "B) José", "C) Tiago"], correctAnswer: "A) Não é informado na Bíblia", reference: "Atos 1:23" },
+                    { question: "Quem foi o pai de Silas, companheiro de Paulo?", options: ["A) Não informado", "B) João", "C) Tiago"], correctAnswer: "A) Não informado", reference: "Atos 15:22" },
+                    { question: "Quem foi o pai de Filipe, um dos sete escolhidos?", options: ["A) Não informado", "B) Natanael", "C) Simão"], correctAnswer: "A) Não informado", reference: "Atos 6:5" },
+                    { question: "Quem foi o pai de Barnabé?", options: ["A) Não informado, natural de Chipre", "B) José", "C) Tiago"], correctAnswer: "A) Não informado, natural de Chipre", reference: "Atos 4:36" },
+                    { question: "Quem foi o pai de Natã, profeta e conselheiro de Davi?", options: ["A) Davi", "B) Jessé", "C) Eli"], correctAnswer: "A) Davi", reference: "2 Samuel 7:2" },
+                    { question: "Quem foi o pai de Acaz, rei de Judá?", options: ["A) Jotão", "B) Uzias", "C) Ezequias"], correctAnswer: "A) Jotão", reference: "2 Reis 15:38" },
+                    { question: "Quem foi o pai de Salomão segundo a genealogia em Mateus?", options: ["A) Davi", "B) Jessé", "C) Natã"], correctAnswer: "A) Davi", reference: "Mateus 1:6" },
+                    { question: "Quem foi o pai de Josafá, rei de Judá?", options: ["A) Asa", "B) Ezequias", "C) Manassés"], correctAnswer: "A) Asa", reference: "1 Reis 15:24" },
+                    { question: "Quem foi o pai de Reoboão, filho de Salomão?", options: ["A) Salomão", "B) Davi", "C) Jeroboão"], correctAnswer: "A) Salomão", reference: "1 Reis 12:1" },
+                    { question: "Quem foi o pai de Absalão, filho de Davi?", options: ["A) Davi", "B) Jessé", "C) Natã"], correctAnswer: "A) Davi", reference: "2 Samuel 3:3" },
+                    { question: "Quem foi o pai de Manassés, rei de Judá?", options: ["A) Ezequias", "B) Josias", "C) Acaz"], correctAnswer: "A) Ezequias", reference: "2 Reis 19:37" },
+                    { question: "Quem foi o pai de Ezequias?", options: ["A) Acaz", "B) Manassés", "C) Josias"], correctAnswer: "A) Acaz", reference: "2 Reis 18:1" },
+                    { question: "Quem foi o pai de Josias?", options: ["A) Amon", "B) Manassés", "C) Ezequias"], correctAnswer: "A) Amon", reference: "2 Reis 21:19" },
+                    { question: "Quem foi o pai de Jeoaquim, rei de Judá?", options: ["A) Josias", "B) Manassés", "C) Acaz"], correctAnswer: "A) Josias", reference: "2 Reis 23:36" },
+                    { question: "Quem foi o pai de Zedequias, último rei de Judá?", options: ["A) Josias", "B) Manassés", "C) Acaz"], correctAnswer: "A) Josias", reference: "2 Reis 24:18" },
+                    { question: "Quem foi o pai de Jeconias, rei de Judá?", options: ["A) Jeoaquim", "B) Josias", "C) Manassés"], correctAnswer: "A) Jeoaquim", reference: "Jeremias 22:24" },
+                    { question: "Quem foi o pai de Josué, sucessor de Moisés?", options: ["A) Num", "B) Calebe", "C) Eleazar"], correctAnswer: "A) Num", reference: "Números 13:8" },
+                    { question: "Quem foi o pai de Eliseu, sucessor do profeta Elias?", options: ["A) Safate", "B) Jefté", "C) Eliseu mesmo"], correctAnswer: "A) Safate", reference: "1 Reis 19:16" },
+                    { question: "Quem foi o pai de Samuel?", options: ["A) Elcana", "B) Eli", "C) Jessé"], correctAnswer: "A) Elcana", reference: "1 Samuel 1:1" },
+                    { question: "Quem foi o pai de Ismael, filho de Abraão?", options: ["A) Abraão", "B) Ismael mesmo", "C) Noé"], correctAnswer: "A) Abraão", reference: "Gênesis 16:15" },
+                    { question: "Quem foi o pai de Esaú?", options: ["A) Isaque", "B) Abraão", "C) Jacó"], correctAnswer: "A) Isaque", reference: "Gênesis 25:25" },
+                    { question: "Quem foi o pai de Jacó?", options: ["A) Isaque", "B) Abraão", "C) Noé"], correctAnswer: "A) Isaque", reference: "Gênesis 25:26" },
+                    { question: "Quem foi o pai de José, esposo de Maria?", options: ["A) Heli", "B) Jacó", "C) Natã"], correctAnswer: "A) Heli", reference: "Lucas 3:23" },
+                    { question: "Quem foi o pai de Jesus segundo a genealogia de Mateus?", options: ["A) José", "B) Davi", "C) Salomão"], correctAnswer: "A) José", reference: "Mateus 1:16" },
+                    { question: "Quem foi o pai de Adão?", options: ["A) Não teve pai humano", "B) Sete", "C) Enoque"], correctAnswer: "A) Não teve pai humano", reference: "Gênesis 2:7" },
+                    { question: "Quem foi o pai de Sete?", options: ["A) Adão", "B) Caim", "C) Noé"], correctAnswer: "A) Adão", reference: "Gênesis 4:25" },
+                    { question: "Quem foi o pai de Enoque?", options: ["A) Jared", "B) Matusalém", "C) Caim"], correctAnswer: "A) Jared", reference: "Gênesis 5:18" },
+                    { question: "Quem foi o pai de Lameque, pai de Noé?", options: ["A) Matusalém", "B) Enoque", "C) Sem"], correctAnswer: "A) Matusalém", reference: "Gênesis 5:25" },
+                    { question: "Quem foi o pai de Cam, Sem e Jafé?", options: ["A) Noé", "B) Lameque", "C) Matusalém"], correctAnswer: "A) Noé", reference: "Gênesis 5:32" },
+                    { question: "Quem foi o pai de Arfaxade?", options: ["A) Sem", "B) Noé", "C) Éber"], correctAnswer: "A) Sem", reference: "Gênesis 10:22" },
+                    { question: "Quem foi o pai de Salá?", options: ["A) Arfaxade", "B) Éber", "C) Pelegue"], correctAnswer: "A) Arfaxade", reference: "Gênesis 10:24" },
+                    { question: "Quem foi o pai de Éber?", options: ["A) Salá", "B) Pelegue", "C) Reú"], correctAnswer: "A) Salá", reference: "Gênesis 10:25" },
+                    { question: "Quem foi o pai de Pelegue?", options: ["A) Éber", "B) Reú", "C) Serugue"], correctAnswer: "A) Éber", reference: "Gênesis 10:25" },
+                    { question: "Quem foi o pai de Reú?", options: ["A) Pelegue", "B) Serugue", "C) Naor"], correctAnswer: "A) Pelegue", reference: "Gênesis 11:18" },
+                    { question: "Quem foi o pai de Serugue?", options: ["A) Reú", "B) Naor", "C) Terá"], correctAnswer: "A) Reú", reference: "Gênesis 11:20" },
+                    { question: "Quem foi o pai de Naor, irmão de Abraão?", options: ["A) Serugue", "B) Terá", "C) Harã"], correctAnswer: "A) Serugue", reference: "Gênesis 11:22" },
+                    { question: "Quem foi o pai de Arão?", options: ["A) Anrão", "B) Moisés", "C) Josué"], correctAnswer: "A) Anrão", reference: "Êxodo 6:20" },
+                    { question: "Quem foi o pai de Uzias, rei de Judá?", options: ["A) Amazias", "B) Jotão", "C) Acaz"], correctAnswer: "A) Amazias", reference: "2 Reis 15:1" },
+                    { question: "Quem foi o pai de Jotão, rei de Judá?", options: ["A) Uzias", "B) Acaz", "C) Ezequias"], correctAnswer: "A) Uzias", reference: "2 Reis 15:38" },
+                    { question: "Quem foi o pai de Amom, rei de Judá?", options: ["A) Manassés", "B) Josias", "C) Ezequias"], correctAnswer: "A) Manassés", reference: "2 Reis 21:19" },
+                    { question: "Quem foi o pai de Obadias?", options: ["A) Não especificado na Bíblia", "B) Aías", "C) Joabe"], correctAnswer: "A) Não especificado na Bíblia", reference: "Obadias 1:1" },
+                    { question: "Quem foi o pai de Ageu?", options: ["A) Não especificado na Bíblia", "B) Ido", "C) Zacarias"], correctAnswer: "A) Não especificado na Bíblia", reference: "Ageu 1:1" },
+                    { question: "Quem foi o pai de Zacarias, profeta?", options: ["A) Berequias", "B) Ido", "C) Ageu"], correctAnswer: "A) Berequias", reference: "Zacarias 1:1" },
+                    { question: "Quem foi o pai de Malaquias?", options: ["A) Não especificado na Bíblia", "B) Neemias", "C) Esdras"], correctAnswer: "A) Não especificado na Bíblia", reference: "Malaquias 1:1" },
+                    { question: "Quem foi o pai de Judá, uma das tribos de Israel?", options: ["A) Jacó", "B) Isaque", "C) Abraão"], correctAnswer: "A) Jacó", reference: "Gênesis 29:35" },
+                    { question: "Quem foi o pai de Pérã, filho de Judá?", options: ["A) Judá", "B) Tamar", "C) Salomão"], correctAnswer: "A) Judá", reference: "Gênesis 38:29" },
+                    { question: "Quem foi o pai de Hezrom?", options: ["A) Pérã", "B) Judá", "C) Tamar"], correctAnswer: "A) Pérã", reference: "Gênesis 46:12" },
+                    { question: "Quem foi o pai de Ram?", options: ["A) Hezrom", "B) Aminadabe", "C) Naassom"], correctAnswer: "A) Hezrom", reference: "Rute 4:19" },
+                    { question: "Quem foi o pai de Aminadabe?", options: ["A) Ram", "B) Naassom", "C) Salmon"], correctAnswer: "A) Ram", reference: "Mateus 1:4" },
+                    { question: "Quem foi o pai de Naassom?", options: ["A) Aminadabe", "B) Salmon", "C) Boaz"], correctAnswer: "A) Aminadabe", reference: "Mateus 1:4" },
+                    { question: "Quem foi o pai de Salmon?", options: ["A) Naassom", "B) Boaz", "C) Obede"], correctAnswer: "A) Naassom", reference: "Mateus 1:4" },
+                    { question: "Quem foi o pai de Boaz?", options: ["A) Salmon", "B) Raabe", "C) Obede"], correctAnswer: "A) Salmon", reference: "Mateus 1:5" },
+                    { question: "Quem foi o pai de Obede?", options: ["A) Boaz", "B) Rute", "C) Jessé"], correctAnswer: "A) Boaz", reference: "Mateus 1:5" },
+                    { question: "Quem foi o pai de Jessé?", options: ["A) Obede", "B) Davi", "C) Salomão"], correctAnswer: "A) Obede", reference: "Mateus 1:5" },
+                    { question: "Quem foi o pai de Davi?", options: ["A) Jessé", "B) Obede", "C) Salomão"], correctAnswer: "A) Jessé", reference: "Mateus 1:6" },
+                    { question: "Quem foi o pai de Natan, filho de Davi?", options: ["A) Davi", "B) Bate-Seba", "C) Salomão"], correctAnswer: "A) Davi", reference: "Lucas 3:31" },
+                    { question: "Quem foi o pai de Matatá, da linhagem de Natan?", options: ["A) Natan", "B) Levi", "C) Simeão"], correctAnswer: "A) Natan", reference: "Lucas 3:31" },
+                    { question: "Quem foi o pai de Levi, da linhagem de Natan?", options: ["A) Matatá", "B) Simeão", "C) Judá"], correctAnswer: "A) Matatá", reference: "Lucas 3:29" },
+                    { question: "Quem foi o pai de Simeão, da linhagem de Natan?", options: ["A) Levi", "B) Judá", "C) José"], correctAnswer: "A) Levi", reference: "Lucas 3:29" },
+                    { question: "Quem foi o pai de Judá, da linhagem de Natan?", options: ["A) Simeão", "B) José", "C) Joanã"], correctAnswer: "A) Simeão", reference: "Lucas 3:28" },
+                    { question: "Quem foi o pai de José, da linhagem de Natan?", options: ["A) Judá", "B) Joanã", "C) Resa"], correctAnswer: "A) Judá", reference: "Lucas 3:27" },
+                    { question: "Quem foi o pai de Joanã, da linhagem de Natan?", options: ["A) José", "B) Resa", "C) Zorobabel"], correctAnswer: "A) José", reference: "Lucas 3:27" },
+                    { question: "Quem foi o pai de Resa, da linhagem de Natan?", options: ["A) Joanã", "B) Zorobabel", "C) Salatiel"], correctAnswer: "A) Joanã", reference: "Lucas 3:27" },
+                    { question: "Quem foi o pai de Zerubabel, da linhagem de Natan?", options: ["A) Resa", "B) Salatiel", "C) Neri"], correctAnswer: "A) Resa", reference: "Lucas 3:27" },
+                    { question: "Quem foi o pai de Salatiel, da linhagem de Natan?", options: ["A) Neri", "B) Melqui", "C) Adi"], correctAnswer: "A) Neri", reference: "Lucas 3:27" }
+                ]
+            }
+        };
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function showDifficultySelection(category) {
+            selectedCategory = category;
+            document.getElementById('category-selection').classList.add('hidden');
+            document.getElementById('difficulty-selection').classList.remove('hidden');
+            document.getElementById('difficulty-category-title').textContent = `Escolha a dificuldade para o ${category}:`;
+        }
+
+        function startQuiz(difficulty) {
+            selectedDifficulty = difficulty;
+            currentQuestions = [...quizData[selectedCategory][selectedDifficulty]]; // Copia o array para embaralhar
+            shuffleArray(currentQuestions);
+            currentQuestionIndex = 0;
+            score = 0;
+            updateScore();
+            updateSessionBestScoreDisplay(); // Update display on quiz start
+            quizState = 'quiz-active';
+
+            document.getElementById('difficulty-selection').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            document.getElementById('quiz-category-difficulty').textContent = `${selectedCategory} - Nível ${selectedDifficulty}`;
+            
+            // Show exit button during quiz
+            document.getElementById('exit-quiz-btn').classList.remove('hidden'); 
+            document.getElementById('back-to-categories-from-difficulty-btn').classList.add('hidden'); // Hide on quiz screen
+            document.getElementById('exit-quiz-btn').innerHTML = 'Sair do Quiz <i class="fas fa-sign-out-alt ml-2"></i>'; // Reset text on quiz start
+
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            stopTimer(); // Stop any previous timer
+            document.getElementById('feedback-text').textContent = '';
+            const answersContainer = document.getElementById('answers-container');
+            answersContainer.innerHTML = '';
+
+            if (currentQuestionIndex < currentQuestions.length) {
+                const question = currentQuestions[currentQuestionIndex];
+                document.getElementById('question-text').textContent = `${currentQuestionIndex + 1}. ${question.question}`;
+                
+                question.options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.classList.add('answer-button', 'w-full', 'bg-blue-100', 'text-blue-800', 'font-medium', 'py-3', 'px-4', 'rounded-lg', 'border', 'border-blue-300', 'text-left', 'hover:bg-blue-200', 'focus:outline-none', 'focus:ring-2', 'focus:ring-blue-500', 'focus:ring-opacity-50');
+                    button.onclick = () => checkAnswer(option, question.correctAnswer, button);
+                    answersContainer.appendChild(button);
+                });
+                document.getElementById('next-question-btn').classList.add('hidden');
+                document.getElementById('restart-quiz-btn').classList.add('hidden');
+                // Removed the problematic line that caused the error
+
+                Array.from(answersContainer.children).forEach(btn => {
+                    btn.disabled = false;
+                    btn.classList.remove('correct', 'incorrect'); // Reset styling
+                });
+                startTimer(); // Start timer for the new question
+                updateProgressBar(); // Update progress bar
+            } else {
+                endQuiz();
+            }
+        }
+
+        function checkAnswer(selectedOption, correctAnswer, clickedButton) {
+            stopTimer(); // Stop timer as soon as an answer is clicked
+            const feedbackText = document.getElementById('feedback-text');
+            const answersContainer = document.getElementById('answers-container');
+            
+            Array.from(answersContainer.children).forEach(button => button.disabled = true);
+
+            Array.from(answersContainer.children).forEach(button => {
+                if (button.textContent === correctAnswer) {
+                    button.classList.remove('bg-blue-100', 'text-blue-800', 'border-blue-300', 'hover:bg-blue-200');
+                    button.classList.add('correct');
+                }
+            });
+
+            if (selectedOption === correctAnswer) {
+                score++;
+                feedbackText.textContent = `✅ Correto! Referência: ${currentQuestions[currentQuestionIndex].reference}`;
+                feedbackText.classList.remove('text-red-600');
+                feedbackText.classList.add('text-green-600');
+            } else {
+                feedbackText.textContent = `❌ Incorreto. A resposta correta era: ${correctAnswer}. Referência: ${currentQuestions[currentQuestionIndex].reference}`;
+                feedbackText.classList.remove('text-green-600');
+                feedbackText.classList.add('text-red-600');
+                if (clickedButton) { // Ensure clickedButton exists (it won't on timeout)
+                    clickedButton.classList.remove('bg-blue-100', 'text-blue-800', 'border-blue-300', 'hover:bg-blue-200');
+                    clickedButton.classList.add('incorrect');
+                }
+            }
+            updateScore();
+            document.getElementById('next-question-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+        }
+
+        function updateSessionBestScore(currentScore) {
+            const key = `${selectedCategory}-${selectedDifficulty}-best`;
+            if (!sessionBestScores[key] || currentScore > sessionBestScores[key]) {
+                sessionBestScores[key] = currentScore;
+            }
+            updateSessionBestScoreDisplay();
+        }
+
+        function updateSessionBestScoreDisplay() {
+            const key = `${selectedCategory}-${selectedDifficulty}-best`;
+            document.getElementById('session-best-score').textContent = sessionBestScores[key] || 0;
+        }
+
+        function startTimer() {
+            timeLeft = timePerQuestion[selectedDifficulty];
+            document.getElementById('timer').textContent = timeLeft;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function handleTimeout() {
+            stopTimer();
+            // Simulate incorrect answer selection if time runs out
+            checkAnswer("TIMEOUT", currentQuestions[currentQuestionIndex].correctAnswer, null);
+        }
+
+        function updateProgressBar() {
+            const progress = (currentQuestionIndex / currentQuestions.length) * 100;
+            document.getElementById('progress-bar-fill').style.width = `${progress}%`;
+        }
+
+        function endQuiz() {
+            stopTimer(); // Ensure timer stops at quiz end
+            quizState = 'quiz-finished';
+            document.getElementById('question-text').textContent = `Quiz Finalizado!`;
+            document.getElementById('answers-container').innerHTML = `<p class="text-xl text-center text-gray-700">Você acertou ${score} de ${currentQuestions.length} perguntas!</p>`;
+            document.getElementById('feedback-text').textContent = 'Parabéns!';
+            document.getElementById('feedback-text').classList.remove('text-red-600');
+            document.getElementById('feedback-text').classList.add('text-green-600');
+            
+            updateSessionBestScore(score); // Update session best score at the end of the quiz
+
+            // Hide next question button and show restart/back to categories
+            document.getElementById('next-question-btn').classList.add('hidden');
+            document.getElementById('exit-quiz-btn').classList.remove('hidden'); // Ensure exit button is visible
+            document.getElementById('exit-quiz-btn').innerHTML = 'Voltar às Categorias <i class="fas fa-arrow-left ml-2"></i>'; // Change text
+            document.getElementById('restart-quiz-btn').classList.remove('hidden');
+        }
+
+        function restartQuiz() {
+            startQuiz(selectedDifficulty);
+        }
+
+        function showCategorySelection() {
+            stopTimer(); // Stop timer if exiting midway
+            quizState = 'category-selection';
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('difficulty-selection').classList.add('hidden');
+            document.getElementById('category-selection').classList.remove('hidden');
+            
+            // Hide all quiz-related buttons
+            document.getElementById('next-question-btn').classList.add('hidden');
+            document.getElementById('restart-quiz-btn').classList.add('hidden');
+            document.getElementById('exit-quiz-btn').classList.add('hidden'); // Hide exit button when back to category selection
+            document.getElementById('back-to-categories-from-difficulty-btn').classList.remove('hidden'); // Show this button when in difficulty selection, hidden in quiz
+            document.getElementById('exit-quiz-btn').innerHTML = 'Sair do Quiz <i class="fas fa-sign-out-alt ml-2"></i>'; // Reset text
+        }
+    </script>
+</body>
+</html>
